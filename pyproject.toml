@@ -1,0 +1,17 @@
+[project]
+name = "thinknyx-devops-project"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Syed Safdar Ali Shah", email = "116350058+kubernetism@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+thinknyx = "thinknyx_devops_project:main"
+
+[build-system]
+requires = ["uv_build>=0.12.15,<0.13.0"]
+build-backend = "uv_build"
