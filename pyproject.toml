@@ -7,7 +7,9 @@ authors = [
     { name = "Syed Safdar Ali Shah", email = "116350058+kubernetism@users.noreply.github.com" }
 ]
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "flask>=3.1.3",
+]
 
 [project.scripts]
 thinknyx = "thinknyx_devops_project:main"
