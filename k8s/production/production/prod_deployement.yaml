@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: prod-deploy
+  name: prod-deploy
+  namespace: prod-ns
+spec:
+  replicas: 4
+  selector:
+    matchLabels:
+      app: prod-deploy
+  template:
+    metadata:
+      labels:
+        app: prod-deploy
+    spec:
+      containers:
+      - name: prod-deploy
+        image: safdaralishah/thinknyx-flask:v1
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 250m
+            memory: 250Mi

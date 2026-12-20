@@ -1,101 +1,60 @@
-{% macro nav(active) %}
-<header class="border-b-2 border-[#0d1b2a] bg-[#eef3f6]/90 backdrop-blur sticky top-0 z-20">
-  <div class="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between">
-    <a href="{{ url_for('home') }}" class="font-extrabold text-lg">devops<span class="text-[#2447f5]">.</span>flask</a>
-    <nav class="flex gap-6 text-sm font-medium">
-      {% for ep, label in [('home','Home'),('services','Services'),('health','Health')] %}
-      <a href="{{ url_for(ep) }}" class="{{ 'underline decoration-2 underline-offset-8' if ep == active else 'opacity-60 hover:opacity-100' }}">{{ label }}</a>
-      {% endfor %}
-    </nav>
-  </div>
-</header>
-{% endmacro %}
-
-{% macro flow(items, color) %}
-<div class="flex flex-col lg:flex-row items-center justify-center" style="--c:{{ color }}">
-  {% for icon, title, sub in items %}
-  <div class="w-40 shrink-0 text-center bg-white border-[1.5px] border-[#0d1b2a] rounded-lg p-4">
-    <div class="text-2xl">{{ icon }}</div>
-    <div class="font-bold text-sm mt-1">{{ title }}</div>
-    <div class="font-mono text-xs opacity-60">{{ sub }}</div>
-  </div>
-  {% if not loop.last %}<i class="dv block h-8 lg:hidden"></i><i class="dh hidden lg:block w-10"></i>{% endif %}
-  {% endfor %}
-</div>
-{% endmacro %}
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DevOps Project · Services</title>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;700;800&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body{font-family:'Bricolage Grotesque',system-ui,sans-serif;color:#0d1b2a;background-color:#eef3f6;
-      background-image:linear-gradient(#d5dee5 1px,transparent 1px),linear-gradient(90deg,#d5dee5 1px,transparent 1px);background-size:32px 32px}
-    .font-mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
-    .dh{height:4px;background:radial-gradient(circle,var(--c) 1.7px,transparent 2.2px) 0 0/10px 4px repeat-x;animation:fx 1s linear infinite}
-    .dv{width:4px;background:radial-gradient(circle,var(--c) 1.7px,transparent 2.2px) 0 0/4px 10px repeat-y;animation:fy 1s linear infinite}
-    @keyframes fx{to{background-position-x:10px}} @keyframes fy{to{background-position-y:10px}}
-    @media (prefers-reduced-motion:reduce){.dh,.dv{animation:none}}
-  </style>
-</head>
-<body>
-{{ nav('services') }}
-<main class="max-w-6xl mx-auto px-5 py-14">
-  <h1 class="text-4xl md:text-5xl font-extrabold max-w-2xl leading-tight">What runs in the pipeline</h1>
-  <p class="mt-4 max-w-xl text-lg opacity-75">One small Flask API, and the tools that build, ship and run it.</p>
-
-  <section class="mt-12">
-    <h2 class="text-xl font-bold mb-6">How a request reaches the API</h2>
-    {{ flow([('🌍','Client','browser / curl'),('🚪','Ingress','host rule'),('🔀','Service','ClusterIP :80'),('🧩','Flask pod',':8080'),('📄','Template','home.html')], '#2447f5') }}
-  </section>
-
-  <section class="mt-16 grid lg:grid-cols-2 gap-8">
-    <div>
-      <h2 class="text-xl font-bold mb-4">Flask routes</h2>
-      <div class="bg-white border-[1.5px] border-[#0d1b2a] rounded-lg divide-y divide-[#d5dee5] font-mono text-sm">
-        {% for path, tpl, note in [('/','home.html','Project overview'),('/services','services.html','This page'),('/health','health.html','Probe and status target')] %}
-        <div class="flex items-center justify-between gap-3 p-4">
-          <span><b class="text-[#0e9f83]">GET</b> {{ path }}</span>
-          <span class="opacity-60 text-xs text-right">{{ tpl }}: {{ note }}</span>
-        </div>
-        {% endfor %}
-      </div>
-    </div>
-    <div>
-      <h2 class="text-xl font-bold mb-4">Dockerfile</h2>
-      <pre class="bg-[#0d1b2a] text-[#d5dee5] rounded-lg p-4 text-xs font-mono overflow-x-auto leading-6">FROM python:3.12-slim
+{% extends "base.html" %}
+{% block title %}DevOps Project · Services{% endblock %}
+{% block page %}
+<script>
+{% raw %}
+const DOCKERFILE = `FROM python:3.13-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt gunicorn "setuptools<81"
 COPY . .
 EXPOSE 8080
-CMD ["python", "app.py"]</pre>
+CMD ["gunicorn", "--chdir", "src", "-b", "0.0.0.0:8080", "thinknyx_devops_project:app"]`;
+
+const ROUTES = [['/', 'home.html', 'Project overview'], ['/services', 'services.html', 'This page'], ['/health', 'health.html', 'Probe target']];
+const STACK = [
+  ['Flask API', 'Serves the three routes on port 8080.', BLUE], ['Docker', 'Packages the app into one portable image.', BLUE],
+  ['CI pipeline', 'Lints, tests and builds on every push.', BLUE], ['Container registry', 'Stores each image tagged by commit SHA.', BLUE],
+  ['Argo CD', 'Syncs the cluster to what Git says.', GREEN], ['Kubernetes', 'Runs, scales and heals the pods.', GREEN]
+];
+
+const Page = () => html`
+  <section class="grid lg:grid-cols-2 gap-8 items-center">
+    <div>
+      <h1 class="text-5xl md:text-6xl font-bold leading-[0.95] uppercase">What runs in the pipeline</h1>
+      <p class="mt-5 text-lg max-w-md">One small Flask API, and the tools that build, ship and run it.</p>
+    </div>
+    <${Photo} src=${IMG.board} alt="Close-up of a circuit board" cls="h-56 md:h-72" />
+  </section>
+
+  <${Block} title="How a request arrives" color=${BLUE} text="From the browser to a Flask template, through the cluster.">
+    <${Flow} color=${BLUE} items=${[['Client', 'browser or curl'], ['Ingress', 'host rule'], ['Service', 'ClusterIP :80'], ['Flask pod', 'gunicorn :8080'], ['Template', 'home.html']]} />
+  <//>
+
+  <section class="mt-14 grid lg:grid-cols-2 gap-8">
+    <div>
+      <h2 class="text-2xl font-bold mb-4">Flask routes</h2>
+      <div class="bg-white border-4 border-black shadow-[6px_6px_0_#0a0a0a]">
+        ${ROUTES.map(([p, t, n]) => html`
+          <div key=${p} class="flex flex-wrap justify-between gap-2 p-4 border-b-4 border-black last:border-b-0 mono text-sm">
+            <span><b class="text-[#00a86b]">GET</b> ${p}</span><span class="text-xs">${t}: ${n}</span>
+          </div>`)}
+      </div>
+    </div>
+    <div>
+      <h2 class="text-2xl font-bold mb-4">Dockerfile</h2>
+      <${Code}>${DOCKERFILE}<//>
     </div>
   </section>
 
-  <section class="mt-16">
-    <h2 class="text-xl font-bold mb-6">The stack</h2>
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      {% for icon, name, desc, color in [
-        ('🐍','Flask API','Serves the three routes on port 8080.','#2447f5'),
-        ('🐳','Docker','Packages the app into one portable image.','#2447f5'),
-        ('⚙️','CI pipeline','Lints, tests and builds on every push.','#2447f5'),
-        ('📦','Container registry','Stores each image tagged by commit SHA.','#2447f5'),
-        ('🔁','Argo CD','Syncs the cluster to what Git says.','#0e9f83'),
-        ('☸️','Kubernetes','Runs, scales and heals the pods.','#0e9f83')] %}
-      <div class="bg-white border-[1.5px] border-[#0d1b2a] rounded-lg p-5" style="border-left:6px solid {{ color }}">
-        <div class="text-2xl">{{ icon }}</div>
-        <h3 class="font-bold mt-2">{{ name }}</h3>
-        <p class="text-sm opacity-70 mt-1">{{ desc }}</p>
-      </div>
-      {% endfor %}
+  <${Block} title="The stack" color=${GREEN} text="Blue edge is DevOps (CI). Green edge is GitOps (CD).">
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      ${STACK.map(([n, d, c], i) => html`
+        <div key=${n} class="bg-white border-4 border-black p-5 shadow-[6px_6px_0_#0a0a0a]" style=${{ borderLeftWidth: '16px', borderLeftColor: c }}>
+          <h3 class="font-bold text-lg">${n}</h3><p class="mt-1 text-sm">${d}</p>
+        </div>`)}
     </div>
-    <p class="mt-4 font-mono text-xs opacity-60">Blue edge: DevOps (CI). Green edge: GitOps (CD).</p>
-  </section>
-</main>
-</body>
-</html>
+  <//>`;
+{% endraw %}
+</script>
+{% endblock %}

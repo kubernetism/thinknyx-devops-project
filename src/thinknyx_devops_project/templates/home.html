@@ -1,79 +1,46 @@
-{% macro nav(active) %}
-<header class="border-b-2 border-[#0d1b2a] bg-[#eef3f6]/90 backdrop-blur sticky top-0 z-20">
-  <div class="max-w-6xl mx-auto px-5 h-14 flex items-center justify-between">
-    <a href="{{ url_for('home') }}" class="font-extrabold text-lg">devops<span class="text-[#2447f5]">.</span>flask</a>
-    <nav class="flex gap-6 text-sm font-medium">
-      {% for ep, label in [('home','Home'),('services','Services'),('health','Health')] %}
-      <a href="{{ url_for(ep) }}" class="{{ 'underline decoration-2 underline-offset-8' if ep == active else 'opacity-60 hover:opacity-100' }}">{{ label }}</a>
-      {% endfor %}
-    </nav>
-  </div>
-</header>
-{% endmacro %}
-
-{% macro flow(items, color) %}
-<div class="flex flex-col lg:flex-row items-center justify-center" style="--c:{{ color }}">
-  {% for icon, title, sub in items %}
-  <div class="w-40 shrink-0 text-center bg-white border-[1.5px] border-[#0d1b2a] rounded-lg p-4">
-    <div class="text-2xl">{{ icon }}</div>
-    <div class="font-bold text-sm mt-1">{{ title }}</div>
-    <div class="font-mono text-xs opacity-60">{{ sub }}</div>
-  </div>
-  {% if not loop.last %}<i class="dv block h-8 lg:hidden"></i><i class="dh hidden lg:block w-10"></i>{% endif %}
-  {% endfor %}
-</div>
-{% endmacro %}
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DevOps Project · Home</title>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;500;700;800&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    body{font-family:'Bricolage Grotesque',system-ui,sans-serif;color:#0d1b2a;background-color:#eef3f6;
-      background-image:linear-gradient(#d5dee5 1px,transparent 1px),linear-gradient(90deg,#d5dee5 1px,transparent 1px);background-size:32px 32px}
-    .font-mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
-    .dh{height:4px;background:radial-gradient(circle,var(--c) 1.7px,transparent 2.2px) 0 0/10px 4px repeat-x;animation:fx 1s linear infinite}
-    .dv{width:4px;background:radial-gradient(circle,var(--c) 1.7px,transparent 2.2px) 0 0/4px 10px repeat-y;animation:fy 1s linear infinite}
-    @keyframes fx{to{background-position-x:10px}} @keyframes fy{to{background-position-y:10px}}
-    @media (prefers-reduced-motion:reduce){.dh,.dv{animation:none}}
-  </style>
-</head>
-<body>
-{{ nav('home') }}
-<main class="max-w-6xl mx-auto px-5 py-14">
-  <h1 class="text-4xl md:text-6xl font-extrabold leading-[1.05] max-w-3xl">Push to Git. The cluster does the rest.</h1>
-  <p class="mt-5 max-w-xl text-lg opacity-75">A Flask API on port 8080, built into a container by CI and delivered to Kubernetes by a GitOps controller. No one runs <span class="font-mono text-base">kubectl apply</span> by hand.</p>
-  <div class="mt-7 flex gap-3">
-    <a href="{{ url_for('services') }}" class="bg-[#0d1b2a] text-white px-5 py-2.5 rounded-lg font-medium">See the services</a>
-    <a href="{{ url_for('health') }}" class="border-[1.5px] border-[#0d1b2a] px-5 py-2.5 rounded-lg font-medium">Check health</a>
-  </div>
-
-  <section class="mt-16">
-    <h2 class="text-xl font-bold">DevOps: from commit to image</h2>
-    <p class="opacity-70 mb-6">Every push is built, tested and published as an image tagged with the commit SHA.</p>
-    {{ flow([('💻','Developer','git commit'),('🐙','GitHub','push / PR'),('⚙️','CI pipeline','lint, test'),('🐳','Docker build','flask image'),('📦','Registry','push :sha')], '#2447f5') }}
+{% extends "base.html" %}
+{% block title %}DevOps Project · Home{% endblock %}
+{% block page %}
+<script>
+{% raw %}
+const Page = () => html`
+  <section class="grid lg:grid-cols-2 gap-8 items-center">
+    <div>
+      <h1 class="text-5xl md:text-7xl font-bold leading-[0.95] uppercase">
+        Push to Git. <span class="bg-[#ffe600] px-2 border-4 border-black inline-block mt-2">The cluster does the rest.</span>
+      </h1>
+      <p class="mt-6 text-lg max-w-md">A Flask API on port 8080. CI builds it into a container, and a GitOps controller delivers it to Kubernetes. Nobody runs kubectl apply by hand.</p>
+      <div class="mt-7 flex flex-wrap gap-4">
+        <${Btn} href=${R.services} dark=${true}>See the services<//>
+        <${Btn} href=${R.health}>Check health<//>
+      </div>
+    </div>
+    <${Photo} src=${IMG.server} alt="Rows of servers in a data center" cls="h-64 md:h-96" />
   </section>
 
-  <div class="flex flex-col items-center my-2" style="--c:#2447f5">
+  <${Block} title="DevOps: commit to image" color=${BLUE} text="Every push is linted, tested and published as an image tagged with the commit SHA.">
+    <${Flow} color=${BLUE} items=${[['Developer', 'git commit'], ['GitHub', 'push or PR'], ['CI pipeline', 'lint and test'], ['Docker build', 'flask image'], ['Registry', 'push :sha']]} />
+  <//>
+
+  <div class="flex flex-col items-center mt-6" style=${{ '--c': BLUE }}>
     <i class="dv block h-12"></i>
-    <span class="font-mono text-xs bg-white border border-[#0d1b2a] rounded px-3 py-1">CI bumps the image tag in the config repo</span>
-    <i class="dv block h-12" style="--c:#0e9f83"></i>
+    <span class="mono text-xs bg-white border-4 border-black px-3 py-1 text-center">CI bumps the image tag in the config repo</span>
+    <i class="dv block h-12" style=${{ '--c': GREEN }}></i>
   </div>
 
-  <section>
-    <h2 class="text-xl font-bold">GitOps: from Git to cluster</h2>
-    <p class="opacity-70 mb-6">The cluster pulls its desired state from Git, and Argo CD reverts any drift.</p>
-    {{ flow([('🗂️','Config repo','k8s manifests'),('🔁','Argo CD','watch, diff, sync'),('☸️','Kubernetes','Deployment'),('🧩','Flask pods',':8080'),('🌍','Users','/ /services /health')], '#0e9f83') }}
-  </section>
+  <${Block} title="GitOps: Git to cluster" color=${GREEN} text="The cluster pulls its desired state from Git. Argo CD reverts any drift.">
+    <${Flow} color=${GREEN} items=${[['Config repo', 'k8s manifests'], ['Argo CD', 'watch, diff, sync'], ['Kubernetes', 'Deployment'], ['Flask pods', 'port 8080'], ['Users', '/ /services /health']]} />
+  <//>
 
-  <p class="mt-14 font-mono text-xs opacity-60 flex flex-wrap items-center gap-2">
-    <span style="--c:#2447f5" class="flex items-center gap-2"><i class="dh w-8"></i>DevOps flow</span>
-    <span style="--c:#0e9f83" class="flex items-center gap-2 ml-4"><i class="dh w-8"></i>GitOps flow</span>
-  </p>
-</main>
-</body>
-</html>
+  <div class="mt-14 grid sm:grid-cols-2 gap-6">
+    <${Photo} src=${IMG.code} alt="Code on a monitor" cls="h-48" />
+    <${Photo} src=${IMG.racks} alt="Data center server racks" cls="h-48" />
+  </div>
+
+  <p class="mt-10 mono text-xs flex flex-wrap items-center gap-4">
+    <span class="flex items-center gap-2" style=${{ '--c': BLUE }}><i class="dh w-12"></i>DevOps flow</span>
+    <span class="flex items-center gap-2" style=${{ '--c': GREEN }}><i class="dh w-12"></i>GitOps flow</span>
+  </p>`;
+{% endraw %}
+</script>
+{% endblock %}
