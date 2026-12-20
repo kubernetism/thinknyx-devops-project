@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
       - name: dev-deploy
-        image: safdaralishah/thinknyx-flask:v1
+        image: safdaralishah/thinknyx-flask:v2
         resources:
           requests:
             cpu: 100m
