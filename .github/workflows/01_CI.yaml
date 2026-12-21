@@ -1,0 +1,11 @@
+# Developing a CI workflow for GitHub Actions to automate testing and deployment processes.
+name: DevOps Continuous Integration Workflow
+
+on:
+    push
+jobs:
+    devops-ci:
+        runs-on: ubuntu-latest
+
+        steps:
+        - name:
