@@ -6,7 +6,7 @@ metadata:
   name: prod-deploy
   namespace: prod-ns
 spec:
-  replicas: 4
+  replicas: 14
   selector:
     matchLabels:
       app: prod-deploy
