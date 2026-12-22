@@ -16,12 +16,12 @@ spec:
         app: prod-deploy
     spec:
       containers:
-      - name: prod-deploy
-        image: safdaralishah/thinknyx-flask:v3
-        resources:
-          requests:
-            cpu: 100m
-            memory: 128Mi
-          limits:
-            cpu: 250m
-            memory: 250Mi
+        - name: prod-deploy
+          image: safdaralishah/thinknyx-flask:72d7826fef4bb0f1b3619aae0512cbe22ed01232
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 250Mi
