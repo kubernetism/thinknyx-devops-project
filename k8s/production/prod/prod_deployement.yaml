@@ -6,7 +6,7 @@ metadata:
   name: prod-deploy
   namespace: prod-ns
 spec:
-  replicas: 7
+  replicas: 27
   revisionHistoryLimit: 0
   strategy:
     type: RollingUpdate
@@ -21,7 +21,7 @@ spec:
       labels:
         app: prod-deploy
       annotations:
-        scale-version: "7"   # change this together with replicas
+        scale-version: "27"   # change this together with replicas
     spec:
       containers:
         - name: prod-deploy
