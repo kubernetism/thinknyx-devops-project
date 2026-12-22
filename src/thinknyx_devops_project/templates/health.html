@@ -3,59 +3,34 @@
 {% block page %}
 <script>
 {% raw %}
-const PROBES = `livenessProbe:
+const BASE = {
+  title: 'Health',
+  cues: [
+    ['Kubernetes probes', 'liveness, readiness', 'OPS'], ['Health route', 'GET /health :8080', 'OPS'],
+    ['Prometheus', 'scrape metrics', 'OPS'], ['Alertmanager', 'notify on failure', 'OPS'],
+    ['Developer fix', 'commit, re-enter CI', 'CI']
+  ],
+  excerptTitle: 'Probe config excerpt',
+  excerpt: `livenessProbe:
   httpGet: { path: /health, port: 8080 }
   initialDelaySeconds: 5
   periodSeconds: 10
 readinessProbe:
   httpGet: { path: /health, port: 8080 }
-  periodSeconds: 5`;
-
-const Page = () => {
+  periodSeconds: 5`,
+  credits: [['Probe', 'Kubernetes'], ['Scrape', 'Prometheus'], ['Alert', 'Alertmanager'], ['Fix', 'Developer']]
+};
+const useRoom = () => {
   const [res, setRes] = useState({});
   useEffect(() => {
     [['/', R.home], ['/services', R.services], ['/health', R.health]].forEach(async ([p, u]) => {
-      const t0 = performance.now();
       let v;
-      try { const r = await fetch(u, { cache: 'no-store' }); v = { ok: r.ok, code: r.status, ms: Math.round(performance.now() - t0) }; }
-      catch (e) { v = { ok: false, code: 'unreachable', ms: 0 }; }
+      try { const r = await fetch(u, { cache: 'no-store' }); v = r.status + (r.ok ? ' OK' : ' FAIL'); }
+      catch (e) { v = 'DOWN'; }
       setRes(o => ({ ...o, [p]: v }));
     });
   }, []);
-  return html`
-    <section class="grid lg:grid-cols-2 gap-8 items-center">
-      <div>
-        <h1 class="text-5xl md:text-6xl font-bold leading-[0.95] uppercase">Is it running? Ask the routes.</h1>
-        <p class="mt-5 text-lg max-w-md">This page requests each route from the running app right now and shows the HTTP status it gets back.</p>
-      </div>
-      <${Photo} src=${IMG.globe} alt="Glowing network lines across the globe" cls="h-56 md:h-72" />
-    </section>
-
-    <section class="mt-12 grid sm:grid-cols-3 gap-6">
-      ${['/', '/services', '/health'].map(p => {
-        const r = res[p];
-        const bg = !r ? YELLOW : r.ok ? '#7dffc0' : '#ff7a7a';
-        return html`
-          <div key=${p} class="border-4 border-black p-5 shadow-[6px_6px_0_#0a0a0a]" style=${{ background: bg }}>
-            <div class="mono text-sm">GET ${p}</div>
-            <div class="text-3xl font-bold mt-3">${!r ? 'Checking' : r.ok ? 'Healthy' : 'Failing'}</div>
-            <div class="mono text-xs mt-1">${r ? `HTTP ${r.code}, ${r.ms} ms` : 'waiting for response'}</div>
-          </div>`;
-      })}
-    </section>
-
-    <${Block} title="The feedback loop" color=${AMBER} text="Kubernetes probes /health. Failures are scraped, alerted on, and come back to the developer as a new commit.">
-      <${Flow} color=${AMBER} items=${[['Probes', 'liveness, readiness'], ['/health', 'port 8080'], ['Prometheus', 'scrape metrics'], ['Alert', 'Alertmanager'], ['Developer', 'fix and commit']]} />
-      <div class="flex flex-col items-center mt-2" style=${{ '--c': BLUE }}>
-        <i class="dv block h-10"></i>
-        <span class="mono text-xs bg-white border-4 border-black px-3 py-1 text-center">The fix re-enters CI, then GitOps</span>
-      </div>
-    <//>
-
-    <section class="mt-14 max-w-xl">
-      <h2 class="text-2xl font-bold mb-4">Probe config for the Deployment</h2>
-      <${Code}>${PROBES}<//>
-    </section>`;
+  return { ...BASE, facts: ['/', '/services', '/health'].map(p => ['GET ' + p, res[p] || '...']) };
 };
 {% endraw %}
 </script>

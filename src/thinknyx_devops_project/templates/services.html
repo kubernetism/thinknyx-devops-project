@@ -3,58 +3,28 @@
 {% block page %}
 <script>
 {% raw %}
-const DOCKERFILE = `FROM python:3.13-slim
+const ROOM = {
+  title: 'Services',
+  facts: [['Routes', '3'], ['Port', '8080'], ['Server', 'gunicorn']],
+  cues: [
+    ['Client', 'browser or curl', 'REQ'], ['Ingress', 'host rule', 'REQ'],
+    ['Service', 'ClusterIP :80', 'REQ'], ['Flask pod', 'gunicorn :8080', 'REQ'],
+    ['Template', 'home, services, health', 'REQ']
+  ],
+  excerptTitle: 'Dockerfile excerpt',
+  excerpt: `FROM python:3.13-slim
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt gunicorn "setuptools<81"
+RUN pip install --no-cache-dir \\
+    -r requirements.txt gunicorn "setuptools<81"
 COPY . .
 EXPOSE 8080
-CMD ["gunicorn", "--chdir", "src", "-b", "0.0.0.0:8080", "thinknyx_devops_project:app"]`;
-
-const ROUTES = [['/', 'home.html', 'Project overview'], ['/services', 'services.html', 'This page'], ['/health', 'health.html', 'Probe target']];
-const STACK = [
-  ['Flask API', 'Serves the three routes on port 8080.', BLUE], ['Docker', 'Packages the app into one portable image.', BLUE],
-  ['CI pipeline', 'Lints, tests and builds on every push.', BLUE], ['Container registry', 'Stores each image tagged by commit SHA.', BLUE],
-  ['Argo CD', 'Syncs the cluster to what Git says.', GREEN], ['Kubernetes', 'Runs, scales and heals the pods.', GREEN]
-];
-
-const Page = () => html`
-  <section class="grid lg:grid-cols-2 gap-8 items-center">
-    <div>
-      <h1 class="text-5xl md:text-6xl font-bold leading-[0.95] uppercase">What runs in the pipeline</h1>
-      <p class="mt-5 text-lg max-w-md">One small Flask API, and the tools that build, ship and run it.</p>
-    </div>
-    <${Photo} src=${IMG.board} alt="Close-up of a circuit board" cls="h-56 md:h-72" />
-  </section>
-
-  <${Block} title="How a request arrives" color=${BLUE} text="From the browser to a Flask template, through the cluster.">
-    <${Flow} color=${BLUE} items=${[['Client', 'browser or curl'], ['Ingress', 'host rule'], ['Service', 'ClusterIP :80'], ['Flask pod', 'gunicorn :8080'], ['Template', 'home.html']]} />
-  <//>
-
-  <section class="mt-14 grid lg:grid-cols-2 gap-8">
-    <div>
-      <h2 class="text-2xl font-bold mb-4">Flask routes</h2>
-      <div class="bg-white border-4 border-black shadow-[6px_6px_0_#0a0a0a]">
-        ${ROUTES.map(([p, t, n]) => html`
-          <div key=${p} class="flex flex-wrap justify-between gap-2 p-4 border-b-4 border-black last:border-b-0 mono text-sm">
-            <span><b class="text-[#00a86b]">GET</b> ${p}</span><span class="text-xs">${t}: ${n}</span>
-          </div>`)}
-      </div>
-    </div>
-    <div>
-      <h2 class="text-2xl font-bold mb-4">Dockerfile</h2>
-      <${Code}>${DOCKERFILE}<//>
-    </div>
-  </section>
-
-  <${Block} title="The stack" color=${GREEN} text="Blue edge is DevOps (CI). Green edge is GitOps (CD).">
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      ${STACK.map(([n, d, c], i) => html`
-        <div key=${n} class="bg-white border-4 border-black p-5 shadow-[6px_6px_0_#0a0a0a]" style=${{ borderLeftWidth: '16px', borderLeftColor: c }}>
-          <h3 class="font-bold text-lg">${n}</h3><p class="mt-1 text-sm">${d}</p>
-        </div>`)}
-    </div>
-  <//>`;
+CMD ["gunicorn", "--chdir", "src", \\
+     "-b", "0.0.0.0:8080", \\
+     "thinknyx_devops_project:app"]`,
+  credits: [['Serve', 'gunicorn'], ['App', 'Flask'], ['Package', 'Docker'], ['Route', 'Ingress']]
+};
+const useRoom = () => ROOM;
 {% endraw %}
 </script>
 {% endblock %}

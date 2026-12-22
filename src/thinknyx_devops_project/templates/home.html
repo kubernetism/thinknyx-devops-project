@@ -3,44 +3,32 @@
 {% block page %}
 <script>
 {% raw %}
-const Page = () => html`
-  <section class="grid lg:grid-cols-2 gap-8 items-center">
-    <div>
-      <h1 class="text-5xl md:text-7xl font-bold leading-[0.95] uppercase">
-        Push to Git. <span class="bg-[#ffe600] px-2 border-4 border-black inline-block mt-2">The cluster does the rest.</span>
-      </h1>
-      <p class="mt-6 text-lg max-w-md">A Flask API on port 8080. CI builds it into a container, and a GitOps controller delivers it to Kubernetes. Nobody runs kubectl apply by hand.</p>
-      <div class="mt-7 flex flex-wrap gap-4">
-        <${Btn} href=${R.services} dark=${true}>See the services<//>
-        <${Btn} href=${R.health}>Check health<//>
-      </div>
-    </div>
-    <${Photo} src=${IMG.server} alt="Rows of servers in a data center" cls="h-64 md:h-96" />
-  </section>
-
-  <${Block} title="DevOps: commit to image" color=${BLUE} text="Every push is linted, tested and published as an image tagged with the commit SHA.">
-    <${Flow} color=${BLUE} items=${[['Developer', 'git commit'], ['GitHub', 'push or PR'], ['CI pipeline', 'lint and test'], ['Docker build', 'flask image'], ['Registry', 'push :sha']]} />
-  <//>
-
-  <div class="flex flex-col items-center mt-6" style=${{ '--c': BLUE }}>
-    <i class="dv block h-12"></i>
-    <span class="mono text-xs bg-white border-4 border-black px-3 py-1 text-center">CI bumps the image tag in the config repo</span>
-    <i class="dv block h-12" style=${{ '--c': GREEN }}></i>
-  </div>
-
-  <${Block} title="GitOps: Git to cluster" color=${GREEN} text="The cluster pulls its desired state from Git. Argo CD reverts any drift.">
-    <${Flow} color=${GREEN} items=${[['Config repo', 'k8s manifests'], ['Argo CD', 'watch, diff, sync'], ['Kubernetes', 'Deployment'], ['Flask pods', 'port 8080'], ['Users', '/ /services /health']]} />
-  <//>
-
-  <div class="mt-14 grid sm:grid-cols-2 gap-6">
-    <${Photo} src=${IMG.code} alt="Code on a monitor" cls="h-48" />
-    <${Photo} src=${IMG.racks} alt="Data center server racks" cls="h-48" />
-  </div>
-
-  <p class="mt-10 mono text-xs flex flex-wrap items-center gap-4">
-    <span class="flex items-center gap-2" style=${{ '--c': BLUE }}><i class="dh w-12"></i>DevOps flow</span>
-    <span class="flex items-center gap-2" style=${{ '--c': GREEN }}><i class="dh w-12"></i>GitOps flow</span>
-  </p>`;
+const ROOM = {
+  title: 'Home',
+  facts: [['Route', '/'], ['Port', '8080'], ['Cues', '9']],
+  cues: [
+    ['Developer commit', 'git commit', 'CI'], ['GitHub push', 'push or pull request', 'CI'],
+    ['CI pipeline', 'lint, test', 'CI'], ['Docker build', 'Dockerfile', 'CI'],
+    ['Registry push', 'Docker Hub, tag :sha', 'CI'], ['Config repo update', 'image tag bump', 'CD'],
+    ['Argo CD sync', 'watch, diff, apply', 'CD'], ['Kubernetes rollout', 'Deployment', 'CD'],
+    ['Flask pods live', 'gunicorn :8080', 'CD']
+  ],
+  excerptTitle: 'Argo CD Application excerpt',
+  excerpt: `apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: thinknyx-flask
+spec:
+  source:
+    repoURL: <config-repo-url>
+    path: k8s
+  destination:
+    namespace: default
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }`,
+  credits: [['Source', 'GitHub'], ['Build', 'Docker'], ['Deliver', 'Argo CD'], ['Run', 'Kubernetes']]
+};
+const useRoom = () => ROOM;
 {% endraw %}
 </script>
 {% endblock %}

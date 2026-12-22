@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevOps Project · Linux cron job creator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body{font-family:Archivo,system-ui,sans-serif;background:#f4f2ec;color:#11120f}
+    .mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+    .wide{font-stretch:125%}
+    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #e54c35;outline-offset:2px}
+  </style>
+</head>
+<body class="min-h-screen">
+<header class="border-b-2 border-[#11120f] px-4 py-2 flex flex-wrap items-baseline justify-between gap-x-6">
+  <a href="{{ url_for('home') }}" class="wide font-extrabold text-lg">DEVOPS/FLASK</a>
+  <nav aria-label="Pages" class="flex gap-4 text-sm font-bold">
+    <a href="{{ url_for('home') }}">Home</a>
+    <a href="{{ url_for('services') }}">Services</a>
+    <a href="{{ url_for('health') }}">Health</a>
+    <a href="{{ url_for('cron_creator') }}" aria-current="page" class="underline decoration-2 underline-offset-4">Cron</a>
+  </nav>
+</header>
+
+<main class="max-w-6xl mx-auto px-4 py-8 grid lg:grid-cols-2 gap-8">
+  <section>
+    <h1 class="wide font-extrabold uppercase leading-none text-4xl sm:text-5xl break-words">Linux cron job creator</h1>
+    <p class="mt-3 max-w-md">Build a crontab line, check what it means, and copy the install command. Nothing is run or saved.</p>
+
+    <form method="post" action="{{ url_for('cron_creator') }}" class="mt-6 space-y-5" novalidate>
+      <label class="block">
+        <span class="mono text-xs">Preset</span>
+        <select id="preset" class="mt-1 w-full border-2 border-[#11120f] bg-white px-2 py-2">
+          <option value="">Custom</option>
+          {% for p in presets %}<option value="{{ loop.index0 }}">{{ p[0] }}</option>{% endfor %}
+        </select>
+      </label>
+
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        {% for name, label, hint in [('minute','Minute','0-59'),('hour','Hour','0-23'),('day_of_month','Day of month','1-31'),('month','Month','1-12, jan-dec'),('day_of_week','Day of week','0-7, sun-sat')] %}
+        <label class="block min-w-0">
+          <span class="mono text-xs">{{ label }}</span>
+          <input name="{{ name }}" value="{{ form[name] }}" required autocomplete="off" spellcheck="false"
+                 {% if error and error.field == name %}aria-invalid="true" aria-describedby="err"{% endif %}
+                 class="mono mt-1 w-full border-2 {{ 'border-[#e54c35]' if error and error.field == name else 'border-[#11120f]' }} bg-white px-2 py-2">
+          <span class="mono text-[11px] opacity-70">{{ hint }}</span>
+        </label>
+        {% endfor %}
+      </div>
+
+      <label class="block">
+        <span class="mono text-xs">Command</span>
+        <input name="command" value="{{ form.command }}" required autocomplete="off" spellcheck="false" placeholder="/usr/local/bin/backup.sh"
+               {% if error and error.field == 'command' %}aria-invalid="true" aria-describedby="err"{% endif %}
+               class="mono mt-1 w-full border-2 {{ 'border-[#e54c35]' if error and error.field == 'command' else 'border-[#11120f]' }} bg-white px-2 py-2">
+      </label>
+
+      <div class="grid sm:grid-cols-2 gap-3">
+        <label class="block">
+          <span class="mono text-xs">Log file (optional)</span>
+          <input name="log_file" value="{{ form.log_file }}" autocomplete="off" placeholder="/var/log/backup.log"
+                 {% if error and error.field == 'log_file' %}aria-invalid="true" aria-describedby="err"{% endif %}
+                 class="mono mt-1 w-full border-2 {{ 'border-[#e54c35]' if error and error.field == 'log_file' else 'border-[#11120f]' }} bg-white px-2 py-2">
+        </label>
+        <label class="block">
+          <span class="mono text-xs">User for /etc/cron.d (optional)</span>
+          <input name="user" value="{{ form.user }}" autocomplete="off" placeholder="root"
+                 {% if error and error.field == 'user' %}aria-invalid="true" aria-describedby="err"{% endif %}
+                 class="mono mt-1 w-full border-2 {{ 'border-[#e54c35]' if error and error.field == 'user' else 'border-[#11120f]' }} bg-white px-2 py-2">
+        </label>
+      </div>
+
+      {% if error %}<p id="err" role="alert" class="mono text-sm border-2 border-[#e54c35] bg-white p-3">Error: {{ error.message }}</p>{% endif %}
+      <button type="submit" class="bg-[#11120f] text-[#f4f2ec] font-bold px-6 py-3 border-2 border-[#11120f]">Create cron job</button>
+    </form>
+  </section>
+
+  <section aria-live="polite" class="lg:border-l-2 lg:border-[#11120f] lg:pl-8">
+    <h2 class="mono text-xs">Result</h2>
+    {% if result %}
+    <div class="mt-3 space-y-6">
+      <div>
+        <p class="mono text-xs">Crontab line</p>
+        <pre id="line" class="mt-1 bg-[#11120f] text-[#f4f2ec] p-3 text-sm mono whitespace-pre-wrap break-all">{{ result.line }}</pre>
+        <button type="button" data-copy="line" class="mt-2 border-2 border-[#11120f] px-3 py-1 text-sm font-bold">Copy line</button>
+      </div>
+      <div>
+        <p class="mono text-xs">Meaning</p>
+        <p class="mt-1 text-lg font-bold">{{ result.meaning }}</p>
+      </div>
+      {% if result.install %}
+      <div>
+        <p class="mono text-xs">Install for the current user</p>
+        <pre id="install" class="mt-1 bg-[#11120f] text-[#f4f2ec] p-3 text-xs mono whitespace-pre-wrap break-all">{{ result.install }}</pre>
+        <button type="button" data-copy="install" class="mt-2 border-2 border-[#11120f] px-3 py-1 text-sm font-bold">Copy command</button>
+        <p class="mono text-xs mt-2 opacity-80">Run it once. Running it again adds a duplicate line. Check with crontab -l.</p>
+      </div>
+      {% else %}
+      <p class="mono text-xs">This line includes a user column, so save it in a file under /etc/cron.d/ (owned by root, mode 644, ending with a newline).</p>
+      {% endif %}
+    </div>
+    {% else %}
+    <p class="mt-3 border-2 border-dashed border-[#c8c8bf] p-6">Your crontab line appears here.</p>
+    {% endif %}
+  </section>
+</main>
+
+<script>
+  const presets = {{ presets|tojson }};
+  const names = ['minute', 'hour', 'day_of_month', 'month', 'day_of_week'];
+  document.getElementById('preset').addEventListener('change', (e) => {
+    const p = presets[e.target.value];
+    if (!p) return;
+    names.forEach((n, i) => { document.querySelector('[name=' + n + ']').value = p[i + 1]; });
+  });
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent); b.textContent = 'Copied'; }
+    catch (err) { b.textContent = 'Select the text and copy it'; }
+  }));
+</script>
+</body>
+</html>
