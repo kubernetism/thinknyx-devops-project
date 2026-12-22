@@ -6,7 +6,13 @@ metadata:
   name: prod-deploy
   namespace: prod-ns
 spec:
-  replicas: 14
+  replicas: 3
+  revisionHistoryLimit: 0
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: prod-deploy
@@ -14,6 +20,8 @@ spec:
     metadata:
       labels:
         app: prod-deploy
+      annotations:
+        scale-version: "14"   # change this together with replicas
     spec:
       containers:
         - name: prod-deploy
