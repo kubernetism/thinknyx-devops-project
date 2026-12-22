@@ -6,7 +6,7 @@ on:
         branches:
           - main
         paths-ignore:
-          - ./k8s
+          - 'k8s/**'
 
 jobs:
     devops-ci:
@@ -36,3 +36,5 @@ jobs:
               git config user.email "programmersafdar@live.com"
               git commit -am "Updating image tag inside manifest using actinos"
               git push origin main
+        permissions:
+              contents: write
