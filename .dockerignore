@@ -1,3 +1,8 @@
-k8s/
-.github
+.git
 .venv
+__pycache__
+*.pyc
+.pytest_cache
+.env
+
+k8s/

@@ -1,4 +1,7 @@
-FROM python:3.13-slim
+# syntax=docker/dockerfile:1
+
+# ---------- base: OS patches + runtime dependencies ----------
+FROM python:3.13-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
@@ -9,10 +12,26 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip setuptools wheel \
+# setuptools<81 keeps pkg_resources, which gunicorn still imports
+RUN pip install --no-cache-dir --upgrade pip wheel "setuptools<81" \
     && pip install --no-cache-dir -r requirements.txt gunicorn
 
+# ---------- test: the build stops here if any test fails ----------
+FROM base AS test
+
+COPY requirements-dev.txt .
+RUN pip install --no-cache-dir -r requirements-dev.txt
 COPY . .
+RUN python -m pytest -q && touch /app/.tests-passed
+
+# ---------- final: runtime image, only built if tests passed ----------
+FROM base AS final
+
+# Only the app is copied: no tests, no pytest, no dev files
+COPY src ./src
+
+# Makes this stage depend on the test stage without copying anything into the image
+RUN --mount=type=bind,from=test,source=/app/.tests-passed,target=/tmp/.tests-passed true
 
 # Don't run as root
 RUN useradd -r -u 1001 appuser && chown -R appuser /app
