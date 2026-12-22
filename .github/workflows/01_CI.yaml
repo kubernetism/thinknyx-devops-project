@@ -29,7 +29,7 @@ jobs:
         - name: Updating image tag inside manifest files
           run: |
               pip install yq
-              yq -Yi '.spec.template.spec.containers[0].image = "safdaralishah/thinknyx-flask:${{ github.sha }}" ' ./k8s/production/prod/prod_deployment.yaml
+              yq -Yi '.spec.template.spec.containers[0].image = "safdaralishah/thinknyx-flask:${{ github.sha }}" ' ./k8s/production/prod/prod_deployement.yaml
         - name: Commit and Push Code
           run: |
               git config user.name "kubernetism"
