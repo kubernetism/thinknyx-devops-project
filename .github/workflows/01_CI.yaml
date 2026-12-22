@@ -24,7 +24,7 @@ jobs:
           uses: docker/build-push-action@v7.4.0
           with:
               file: ./Dockerfile
-              tags: safaralishah/thinknyx-flask:${{ github.sha }}
+              tags: safdaralishah/thinknyx-flask:${{ github.sha }}
               push: true
         - name: Updating image tag inside manifest files
           run: |
