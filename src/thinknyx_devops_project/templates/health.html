@@ -1,37 +1,66 @@
 {% extends "base.html" %}
-{% block title %}DevOps Project · Health{% endblock %}
-{% block page %}
-<script>
-{% raw %}
-const BASE = {
-  title: 'Health',
-  cues: [
-    ['Kubernetes probes', 'liveness, readiness', 'OPS'], ['Health route', 'GET /health :8080', 'OPS'],
-    ['Prometheus', 'scrape metrics', 'OPS'], ['Alertmanager', 'notify on failure', 'OPS'],
-    ['Developer fix', 'commit, re-enter CI', 'CI']
-  ],
-  excerptTitle: 'Probe config excerpt',
-  excerpt: `livenessProbe:
+{% block title %}Thinknyx DevOps · Health{% endblock %}
+{% block content %}
+<section class="max-w-6xl mx-auto px-4 pt-12 pb-6">
+  <h1 class="font-serif text-5xl sm:text-6xl leading-[0.98] tracking-tight max-w-3xl">Is it running? Ask every route.</h1>
+  <p class="mt-5 text-lg text-mute max-w-xl">This page requests each route from the pod that served it and shows the status it gets back.</p>
+</section>
+
+<section class="max-w-6xl mx-auto px-4 py-8">
+  <div id="checks" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    {% for path, ep in [('/', 'home'), ('/services', 'services'), ('/health', 'health'), ('/api/version', 'version')] %}
+    <div class="rounded-lg border border-line p-4" data-url="{{ url_for(ep) }}">
+      <p class="font-mono text-sm">GET {{ path }}</p>
+      <p class="mt-3"><span class="pill" data-s="idle">Checking</span></p>
+      <p class="ms mt-2 font-mono text-xs text-mute">waiting</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="max-w-6xl mx-auto px-4 py-8 grid lg:grid-cols-2 gap-10">
+  <div>
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold text-lg">Build info</h2>
+      <button id="reload" class="rounded-full border border-line px-4 py-1.5 text-sm font-medium hover:bg-neutral-50">Reload build info</button>
+    </div>
+    <pre id="json" class="rounded-lg bg-neutral-50 border border-line p-4 text-xs font-mono overflow-x-auto leading-6">loading…</pre>
+  </div>
+  <div>
+    <h2 class="font-semibold text-lg mb-3">Probe config for the Deployment</h2>
+<pre class="rounded-lg bg-neutral-50 border border-line p-4 text-xs font-mono overflow-x-auto leading-6">livenessProbe:
   httpGet: { path: /health, port: 8080 }
   initialDelaySeconds: 5
   periodSeconds: 10
 readinessProbe:
   httpGet: { path: /health, port: 8080 }
-  periodSeconds: 5`,
-  credits: [['Probe', 'Kubernetes'], ['Scrape', 'Prometheus'], ['Alert', 'Alertmanager'], ['Fix', 'Developer']]
-};
-const useRoom = () => {
-  const [res, setRes] = useState({});
-  useEffect(() => {
-    [['/', R.home], ['/services', R.services], ['/health', R.health]].forEach(async ([p, u]) => {
-      let v;
-      try { const r = await fetch(u, { cache: 'no-store' }); v = r.status + (r.ok ? ' OK' : ' FAIL'); }
-      catch (e) { v = 'DOWN'; }
-      setRes(o => ({ ...o, [p]: v }));
-    });
-  }, []);
-  return { ...BASE, facts: ['/', '/services', '/health'].map(p => ['GET ' + p, res[p] || '...']) };
-};
-{% endraw %}
+  periodSeconds: 5</pre>
+    <p class="mt-3 text-sm text-mute">A pod only receives traffic after its readiness probe passes, so a bad build never serves requests during a rollout.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const VERSION_URL = {{ url_for('version')|tojson }};
+document.querySelectorAll('#checks [data-url]').forEach(async (card) => {
+  const pill = card.querySelector('.pill'), ms = card.querySelector('.ms'), t0 = performance.now();
+  try {
+    const r = await fetch(card.dataset.url, { cache: 'no-store' });
+    pill.dataset.s = r.ok ? 'ok' : 'bad';
+    pill.textContent = (r.ok ? 'Healthy ' : 'Failing ') + r.status;
+    ms.textContent = Math.round(performance.now() - t0) + ' ms';
+  } catch (e) {
+    pill.dataset.s = 'bad';
+    pill.textContent = 'Unreachable';
+    ms.textContent = 'check that the server is running';
+  }
+});
+async function loadInfo() {
+  try { document.getElementById('json').textContent = JSON.stringify(await (await fetch(VERSION_URL, { cache: 'no-store' })).json(), null, 2); }
+  catch (e) { document.getElementById('json').textContent = 'Could not load build info.'; }
+}
+document.getElementById('reload').addEventListener('click', loadInfo);
+loadInfo();
 </script>
 {% endblock %}

@@ -1,34 +1,208 @@
 {% extends "base.html" %}
-{% block title %}DevOps Project · Home{% endblock %}
-{% block page %}
+{% from "_macros.html" import steps %}
+{% block title %}Thinknyx DevOps · Home{% endblock %}
+{% block content %}
+{% set ci_steps = [('commit', 'Commit pushed', 'Code lands on main.'), ('ci', 'Test and build', 'pytest runs, then the image is built.'), ('image', 'Image pushed', 'Docker Hub, tagged with the commit SHA.'), ('bump', 'Manifest bumped', 'CI commits the new tag to the config.')] %}
+{% set cd_steps = [('cd', 'CD workflow', 'Starts on your self-hosted runner.'), ('sync', 'Argo CD sync', 'The cluster pulls the new manifest.'), ('roll', 'Rollout', 'Old pods are replaced by new pods.'), ('live', 'Serving', 'The new build answers requests.')] %}
+
+<section class="max-w-6xl mx-auto px-4 pt-12 pb-10 grid lg:grid-cols-[1.2fr_0.8fr] gap-10 items-center">
+  <div>
+    <h1 class="font-serif text-5xl sm:text-6xl lg:text-7xl leading-[0.98] tracking-tight">Follow every commit from push to running pod.</h1>
+    <p class="mt-5 text-lg text-mute max-w-xl">CI runs on GitHub-hosted runners. CD runs on your self-hosted runner and Argo CD. This page shows each stage as it happens, and which build the pods are serving.</p>
+    <div class="mt-7 flex flex-wrap gap-3">
+      <a href="#cycle" class="rounded-full bg-ink text-white px-5 py-2.5 text-sm font-medium hover:bg-black">Check the cycle</a>
+      <a href="{{ url_for('services') }}" class="rounded-full border border-line px-5 py-2.5 text-sm font-medium hover:bg-neutral-50">See the stack</a>
+    </div>
+  </div>
+
+  <aside aria-label="Running build" class="rounded-2xl border border-line bg-white p-6 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.25)]">
+    <div class="flex items-center justify-between">
+      <h2 class="font-semibold">Running build</h2>
+      <span class="pill" data-s="ok">Serving</span>
+    </div>
+    <p id="b-sha" class="mt-4 font-mono text-5xl tracking-tight">{{ build.short_sha }}</p>
+    <p class="font-mono text-[11px] text-mute break-all">{{ build.sha }}</p>
+    <dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt class="text-mute">Image</dt><dd class="font-mono text-xs break-all self-center">{{ build.image }}</dd>
+      <dt class="text-mute">Answered by</dt><dd id="b-pod" class="font-mono text-xs break-all self-center">{{ build.pod }}</dd>
+      <dt class="text-mute">Namespace</dt><dd class="font-mono text-xs self-center">{{ build.namespace or 'not set' }}</dd>
+      <dt class="text-mute">Node</dt><dd class="font-mono text-xs self-center">{{ build.node or 'not set' }}</dd>
+      <dt class="text-mute">Environment</dt><dd class="font-mono text-xs self-center">{{ build.environment }}</dd>
+      <dt class="text-mute">Uptime</dt><dd id="b-up" class="font-mono text-xs self-center">{{ build.uptime_seconds }}s</dd>
+    </dl>
+  </aside>
+</section>
+
+<section id="cycle" class="max-w-6xl mx-auto px-4 py-10 scroll-mt-16">
+  <div class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h2 class="font-serif text-4xl">The GitOps cycle</h2>
+      <p class="text-mute mt-1">Live from GitHub Actions and from the pods answering this page.</p>
+    </div>
+    <form id="repo-form" class="flex flex-wrap items-center gap-2">
+      <label for="repo" class="text-sm text-mute">GitHub repository</label>
+      <input id="repo" placeholder="owner/name" autocomplete="off" spellcheck="false" class="w-44 rounded-lg border border-line px-3 py-2 font-mono text-sm">
+      <button class="rounded-full bg-ink text-white px-4 py-2 text-sm font-medium">Save repository</button>
+      <button type="button" id="refresh" class="rounded-full border border-line px-4 py-2 text-sm font-medium hover:bg-neutral-50">Refresh now</button>
+    </form>
+  </div>
+
+  <div role="status" class="mt-6 rounded-lg border border-line p-4 flex flex-wrap items-center gap-3">
+    <span id="verdict-pill" class="pill" data-s="idle">Waiting</span>
+    <p id="verdict" class="text-sm">Add your GitHub repository to follow the CI and CD runs.</p>
+    <span id="checked" class="ml-auto font-mono text-xs text-mute"></span>
+  </div>
+
+  <div class="mt-8">
+    <h3 class="flex items-center gap-2 mb-3 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-ci"></span>CI <span class="font-normal text-mute text-sm">on GitHub-hosted runners</span></h3>
+    {{ steps(ci_steps, '#2563eb', true) }}
+  </div>
+
+  <div class="flow flex flex-col items-center my-3" style="--c:#737373">
+    <i class="dot-v block h-8"></i>
+    <span class="text-xs text-mute py-1">The new tag in Git starts CD</span>
+    <i class="dot-v block h-8"></i>
+  </div>
+
+  <div>
+    <h3 class="flex items-center gap-2 mb-3 font-semibold"><span class="w-2.5 h-2.5 rounded-full bg-cd"></span>CD <span class="font-normal text-mute text-sm">on your self-hosted runner, with Argo CD</span></h3>
+    {{ steps(cd_steps, '#059669', true) }}
+  </div>
+
+  <div class="mt-10 rounded-lg border border-line p-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h3 class="font-semibold">Pods answering right now</h3>
+      <span id="fleet-count" class="font-mono text-xs text-mute"></span>
+    </div>
+    <div id="fleet" class="mt-4 space-y-4"><p class="text-sm text-mute">Listening for pods…</p></div>
+    <p class="mt-4 text-xs text-mute">During a rollout you will see two builds side by side until the old pods are gone.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
 <script>
-{% raw %}
-const ROOM = {
-  title: 'Home',
-  facts: [['Route', '/'], ['Port', '8080'], ['Cues', '9']],
-  cues: [
-    ['Developer commit', 'git commit', 'CI'], ['GitHub push', 'push or pull request', 'CI'],
-    ['CI pipeline', 'lint, test', 'CI'], ['Docker build', 'Dockerfile', 'CI'],
-    ['Registry push', 'Docker Hub, tag :sha', 'CI'], ['Config repo update', 'image tag bump', 'CD'],
-    ['Argo CD sync', 'watch, diff, apply', 'CD'], ['Kubernetes rollout', 'Deployment', 'CD'],
-    ['Flask pods live', 'gunicorn :8080', 'CD']
-  ],
-  excerptTitle: 'Argo CD Application excerpt',
-  excerpt: `apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: thinknyx-flask
-spec:
-  source:
-    repoURL: <config-repo-url>
-    path: k8s
-  destination:
-    namespace: default
-  syncPolicy:
-    automated: { prune: true, selfHeal: true }`,
-  credits: [['Source', 'GitHub'], ['Build', 'Docker'], ['Deliver', 'Argo CD'], ['Run', 'Kubernetes']]
+const VERSION_URL = {{ url_for('version')|tojson }};
+const DEFAULT_REPO = {{ build.github_repo|tojson }};
+const $ = (id) => document.getElementById(id);
+const short = (s) => (s || '').slice(0, 7);
+const same = (a, b) => !!a && !!b && a.slice(0, 7) === b.slice(0, 7);
+const isCD = (n) => /cd|deploy/i.test(n || '');
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked */ } }
 };
-const useRoom = () => ROOM;
-{% endraw %}
+const pill = (id, s, t, d) => {
+  const p = $('p-' + id), x = $('d-' + id);
+  if (p) { p.dataset.s = s; p.textContent = t; }
+  if (x && d !== undefined) x.textContent = d;
+};
+const runState = (r) => !r ? ['idle', 'No runs'] : r.status !== 'completed' ? ['run', r.status === 'queued' ? 'Queued' : 'Running']
+  : r.conclusion === 'success' ? ['ok', 'Passed'] : r.conclusion === 'cancelled' ? ['warn', 'Cancelled'] : ['bad', 'Failed'];
+const fmtUp = (s) => s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm' : Math.floor(s / 3600) + 'h ' + Math.floor((s % 3600) / 60) + 'm';
+const setVerdict = (s, t, msg) => { $('verdict-pill').dataset.s = s; $('verdict-pill').textContent = t; $('verdict').textContent = msg; };
+
+let runs = null, err = null, polls = 0;
+const fleet = new Map();
+
+function renderFleet(shas) {
+  const box = $('fleet');
+  box.textContent = '';
+  $('fleet-count').textContent = fleet.size + (fleet.size === 1 ? ' pod seen' : ' pods seen');
+  const latest = runs && runs.find((r) => !isCD(r.name));
+  [...shas.entries()].sort((a, b) => b[1] - a[1]).forEach(([sha, n]) => {
+    const group = document.createElement('div');
+    const head = document.createElement('div');
+    head.className = 'flex items-center gap-2 mb-2';
+    const title = document.createElement('span');
+    title.className = 'font-mono text-sm font-medium';
+    title.textContent = short(sha) + ' (' + n + ')';
+    head.append(title);
+    if (latest) {
+      const fresh = same(sha, latest.head_sha), tag = document.createElement('span');
+      tag.className = 'pill';
+      tag.dataset.s = fresh ? 'ok' : 'warn';
+      tag.textContent = fresh ? 'Latest CI build' : 'Older build';
+      head.append(tag);
+    }
+    const row = document.createElement('div');
+    row.className = 'flex flex-wrap gap-2';
+    [...fleet.entries()].filter(([, v]) => v.sha === sha).forEach(([pod]) => {
+      const chip = document.createElement('span');
+      chip.className = 'font-mono text-xs border border-line rounded-md px-2 py-1';
+      chip.textContent = pod.slice(-5);
+      chip.title = pod;
+      row.append(chip);
+    });
+    group.append(head, row);
+    box.append(group);
+  });
+}
+
+function renderStatus() {
+  const shas = new Map();
+  fleet.forEach((v) => shas.set(v.sha, (shas.get(v.sha) || 0) + 1));
+  renderFleet(shas);
+  if (err) return setVerdict('bad', 'Problem', err);
+  if (!runs) return setVerdict('idle', 'Waiting', 'Add your GitHub repository (owner/name) to follow the CI and CD runs.');
+  const ci = runs.filter((r) => !isCD(r.name)), cd = runs.filter((r) => isCD(r.name));
+  const lastCI = ci[0], lastCD = cd[0];
+  const [cs, ct] = runState(lastCI), [ds, dt] = runState(lastCD);
+  const total = fleet.size;
+  const fresh = lastCI ? [...fleet.values()].filter((v) => same(v.sha, lastCI.head_sha)).length : 0;
+  const live = cs === 'ok' && polls >= 10 && total > 0 && fresh === total;
+  pill('commit', lastCI ? 'ok' : 'idle', lastCI ? 'Pushed' : 'No runs', lastCI ? short(lastCI.head_sha) + ' ' + (lastCI.display_title || '') : '');
+  pill('ci', cs, ct, lastCI ? '#' + lastCI.run_number + ' ' + lastCI.name : 'No workflow runs on main yet');
+  pill('image', cs === 'ok' ? 'ok' : 'idle', cs === 'ok' ? 'Pushed' : 'Waiting', cs === 'ok' ? 'tag ' + short(lastCI.head_sha) : '');
+  pill('bump', cs === 'ok' ? 'ok' : 'idle', cs === 'ok' ? 'Committed' : 'Waiting', '');
+  pill('cd', ds, dt, lastCD ? '#' + lastCD.run_number + ' ' + lastCD.name : 'No workflow with cd or deploy in its name');
+  pill('sync', live ? 'ok' : ds === 'ok' ? 'warn' : 'idle', live ? 'Synced' : ds === 'ok' ? 'Syncing' : 'Waiting', '');
+  pill('roll', live ? 'ok' : fresh > 0 ? 'run' : 'idle', live ? 'Complete' : fresh > 0 ? 'Rolling' : 'Waiting', total ? fresh + ' of ' + total + ' pods on the new build' : '');
+  pill('live', live ? 'ok' : 'idle', live ? 'Serving' : 'Waiting', lastCI ? 'target ' + short(lastCI.head_sha) : '');
+  if (runs.some((r) => r.status !== 'completed')) return setVerdict('run', 'In flight', 'A pipeline run is in progress. This page updates as pods change.');
+  if (cs === 'bad') return setVerdict('bad', 'CI failed', 'The latest CI run failed, so nothing new will deploy. Open the run in GitHub Actions.');
+  if (ds === 'bad') return setVerdict('bad', 'CD failed', 'The latest CD run failed. Check the self-hosted runner and the Argo CD sync.');
+  if (polls < 10) return setVerdict('run', 'Sampling', 'Sampling pods to compare their build with the latest CI build.');
+  if (live) return setVerdict('ok', 'Cycle complete', 'Every pod seen is serving the latest CI build.');
+  setVerdict('warn', 'Behind', 'CI passed, but some pods still serve an older build. Check the CD run and the Argo CD sync.');
+}
+
+async function poll() {
+  if (document.hidden) return;
+  try {
+    const b = await (await fetch(VERSION_URL, { cache: 'no-store' })).json();
+    polls++;
+    fleet.set(b.pod, { sha: b.sha, t: Date.now() });
+    $('b-sha').textContent = b.short_sha;
+    $('b-pod').textContent = b.pod;
+    $('b-up').textContent = fmtUp(b.uptime_seconds);
+  } catch (e) { /* the server may be restarting */ }
+  const cutoff = Date.now() - 90000;
+  fleet.forEach((v, k) => { if (v.t < cutoff) fleet.delete(k); });
+  renderStatus();
+}
+
+async function refreshCycle() {
+  const repo = ($('repo').value || '').trim();
+  err = null;
+  runs = null;
+  if (/^[\w.-]+\/[\w.-]+$/.test(repo)) {
+    try {
+      const r = await fetch('https://api.github.com/repos/' + repo + '/actions/runs?branch=main&per_page=20', { headers: { Accept: 'application/vnd.github+json' } });
+      if (!r.ok) throw new Error(r.status === 404 ? 'Repository not found, or it is private.' : r.status === 403 ? 'GitHub rate limit reached. Try again in a few minutes.' : 'GitHub returned ' + r.status + '.');
+      runs = (await r.json()).workflow_runs || [];
+      $('checked').textContent = 'checked ' + new Date().toLocaleTimeString();
+    } catch (e) { err = e.message || 'Could not reach GitHub.'; }
+  }
+  renderStatus();
+}
+
+$('repo').value = store.get('repo') || DEFAULT_REPO;
+$('repo-form').addEventListener('submit', (e) => { e.preventDefault(); store.set('repo', $('repo').value.trim()); refreshCycle(); });
+$('refresh').addEventListener('click', refreshCycle);
+refreshCycle();
+poll();
+setInterval(poll, 1500);
+setInterval(refreshCycle, 120000);
 </script>
 {% endblock %}

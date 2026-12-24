@@ -1,140 +1,58 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="northroom">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}DevOps Project{% endblock %}</title>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet">
+  <title>{% block title %}Thinknyx DevOps{% endblock %}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'], serif: ['"Instrument Serif"', 'Georgia', 'serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] },
+      colors: { ink: '#171717', mute: '#737373', line: '#e5e5e5', ci: '#2563eb', cd: '#059669' }
+    } } };
+  </script>
   <style>
-    [data-theme=northroom]{color-scheme:light;--b1:0.96 0.008 95;--b2:0.92 0.01 100;--b3:0.84 0.01 105;--bc:0.18 0.008 110;
-      --p:0.44 0.055 205;--pc:0.96 0.008 95;--a:0.62 0.19 33;--ac:0.18 0.008 110;--n:0.18 0.008 110;--nc:0.96 0.008 95;
-      --rounded-box:0;--rounded-btn:0;--rounded-badge:0;--tab-radius:0;--border-btn:2px}
-    :root{--ink:#11120f;--chalk:#f4f2ec;--blue:#275d63;--red:#e54c35;--olive:#85856b;--rule:#c8c8bf}
-    body{font-family:Archivo,system-ui,sans-serif;background:var(--chalk);color:var(--ink)}
-    .mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
-    .wide{font-stretch:125%}
-    .dv{width:3px;background:radial-gradient(circle,var(--c) 1.2px,transparent 1.7px) 0 0/3px 8px repeat-y}
-    .playing .dv{animation:fy .8s linear infinite}
-    @keyframes fy{to{background-position-y:8px}}
-    .calm .dv{animation:none!important}
-    .ticks{height:12px;background:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 10px) 0 100%/100% 6px repeat-x,repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 50px) 0 100%/100% 12px repeat-x}
-    a:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-    @media (prefers-reduced-motion:reduce){.dv{animation:none!important}}
+    .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:500;white-space:nowrap}
+    .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+    .pill[data-s=ok]{background:#ecfdf3;color:#027a48}
+    .pill[data-s=run]{background:#eff6ff;color:#1d4ed8}
+    .pill[data-s=warn]{background:#fffbeb;color:#b45309}
+    .pill[data-s=bad]{background:#fef2f2;color:#b91c1c}
+    .pill[data-s=idle]{background:#f5f5f5;color:#525252}
+    .pill[data-s=run]::before{animation:blink 1.2s ease-in-out infinite}
+    .dot-h{height:3px;background:radial-gradient(circle,var(--c,#a3a3a3) 1.1px,transparent 1.5px) 0 0/8px 3px repeat-x}
+    .dot-v{width:3px;background:radial-gradient(circle,var(--c,#a3a3a3) 1.1px,transparent 1.5px) 0 0/3px 8px repeat-y}
+    .flow .dot-h{animation:fx 1.2s linear infinite}
+    .flow .dot-v{animation:fy 1.2s linear infinite}
+    @keyframes fx{to{background-position-x:8px}} @keyframes fy{to{background-position-y:8px}} @keyframes blink{50%{opacity:.25}}
+    a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+    @media (prefers-reduced-motion:reduce){.flow .dot-h,.flow .dot-v,.pill::before{animation:none!important}}
   </style>
 </head>
-<body>
-<div id="root" data-active="{{ request.endpoint }}" data-home="{{ url_for('home') }}" data-services="{{ url_for('services') }}" data-health="{{ url_for('health') }}" data-cron="{{ url_for('cron_creator') }}"></div>
-
-<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
-{% block page %}{% endblock %}
-<script>
-{% raw %}
-const { useState, useEffect } = React;
-const h = (t, p, ...c) => React.createElement(t, p && p.class ? { ...p, className: p.class, class: undefined } : p, ...c);
-const html = htm.bind(h);
-const R = document.getElementById('root').dataset;
-const LANE = { CI: '#275d63', CD: '#85856b', REQ: '#275d63', OPS: '#85856b' };
-const fmt = s => '00:' + String(s).padStart(2, '0');
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
-
-const Row = ({ i, n, cue, state, time }) => {
-  const [stage, tool, lane] = cue;
-  const on = state === 'on', done = state === 'done';
-  return html`
-    <li aria-current=${on ? 'step' : undefined} class=${'grid grid-cols-[4.5rem_1.5rem_1fr_3rem] items-stretch gap-x-2 px-3 border-b border-[#c8c8bf] ' + (on ? 'bg-[#11120f] text-[#f4f2ec]' : '')}>
-      <span class="mono text-xs self-center">${'C' + String(i + 1).padStart(2, '0')} ${lane}</span>
-      <span class="relative flex justify-center" style=${{ '--c': on ? '#e54c35' : LANE[lane] }}>
-        <i class=${'dv absolute ' + (i === 0 ? 'top-1/2 ' : 'top-0 ') + (i === n - 1 ? 'bottom-1/2' : 'bottom-0')}></i>
-        <b class=${'relative z-10 my-auto w-3.5 h-3.5 border-2 ' + (on ? 'bg-[#e54c35] border-[#e54c35]' : done ? 'bg-[#11120f] border-[#11120f]' : 'bg-[#f4f2ec] border-[#11120f]')}></b>
-      </span>
-      <span class="py-3 leading-tight"><b class="block">${on ? '▸ ' : ''}${stage}</b><span class="mono text-xs opacity-75">${tool}</span></span>
-      <span class="mono text-xs self-center text-right">${time}</span>
-    </li>`;
-};
-
-const Shell = () => {
-  const room = useRoom();
-  const n = room.cues.length, total = (n - 1) * 2;
-  const [cue, setCue] = useState(-1);
-  const [st, setSt] = useState('idle');
-  useEffect(() => {
-    if (st !== 'playing') return;
-    const t = setInterval(() => setCue(c => Math.min(c + 1, n - 1)), 1200);
-    return () => clearInterval(t);
-  }, [st]);
-  useEffect(() => { if (st === 'playing' && cue >= n - 1) setSt('complete'); }, [cue]);
-  const toggle = () => {
-    if (st === 'playing') return setSt('paused');
-    if (st === 'complete' || cue < 0) setCue(0);
-    setSt('playing');
-  };
-  const label = { idle: 'Ready', playing: 'Playing', paused: 'Paused', complete: 'Complete' }[st];
-  const say = label + (cue >= 0 ? `. Cue ${cue + 1} of ${n}: ${room.cues[cue][0]}` : '');
-  const pct = cue < 0 ? 0 : (cue / (n - 1)) * 100;
-
-  return html`
-  <div class=${'min-h-[100dvh] flex flex-col ' + (st === 'playing' ? 'playing ' : '') + (calm ? 'calm' : '')}>
-    <header class="border-b-2 border-[#11120f] px-4 py-2 flex flex-wrap items-baseline justify-between gap-x-4">
-      <a href=${R.home} class="wide font-extrabold text-lg tracking-tight">DEVOPS/FLASK</a>
-      <span class="text-sm">Commits made deployable.</span>
-    </header>
-
-    <nav aria-label="Room index" class="tabs border-b-2 border-[#11120f]">
-      ${[['home', 'Home', '/'], ['services', 'Services', '/services'], ['health', 'Health', '/health'], ['cron', 'Cron', '']].map(([k, l, p]) => html`
-        <a key=${k} href=${R[k]} aria-current=${R.active === k ? 'page' : undefined}
-           class=${'tab h-12 flex-1 sm:flex-none sm:px-4 md:px-8 border-r-2 border-[#11120f] font-bold ' + (R.active === k ? 'tab-active !bg-[#11120f] !text-[#f4f2ec]' : '')}>
-          ${l}${p && html`<span class="mono text-xs ml-2 opacity-70 hidden md:inline">${p}</span>`}
-        </a>`)}
+<body class="bg-white text-ink font-sans antialiased">
+<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:m-2 focus:bg-white focus:p-2">Skip to content</a>
+<header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-line">
+  <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+    <a href="{{ url_for('home') }}" class="flex items-center gap-2 font-semibold">
+      <span class="grid place-items-center w-7 h-7 rounded-md bg-ink text-white font-mono text-xs">tx</span>
+      <span class="hidden sm:inline">thinknyx</span>
+    </a>
+    <nav aria-label="Pages" class="flex items-center gap-1 text-sm">
+      {% for ep, label in [('home', 'Home'), ('services', 'Services'), ('health', 'Health'), ('cron_creator', 'Cron')] %}
+      <a href="{{ url_for(ep) }}" {% if request.endpoint == ep %}aria-current="page"{% endif %}
+         class="px-2.5 sm:px-3.5 py-1.5 rounded-full {{ 'bg-ink text-white' if request.endpoint == ep else 'text-mute hover:text-ink hover:bg-neutral-100' }}">{{ label }}</a>
+      {% endfor %}
     </nav>
-
-    <main class="flex-1 grid lg:grid-cols-[1fr_22rem]">
-      <section aria-labelledby="room-title" class="min-w-0">
-        <div class="px-4 pt-6 pb-4">
-          <p class="mono text-xs">Acoustic score</p>
-          <h1 id="room-title" class="wide font-extrabold uppercase leading-none break-words text-4xl sm:text-6xl lg:text-7xl mt-2">${room.title}</h1>
-        </div>
-        <dl class="grid grid-cols-3 border-y-2 border-[#11120f]">
-          ${room.facts.map(([l, v]) => html`
-            <div key=${l} class="p-3 border-r-2 border-[#11120f] last:border-r-0 min-w-0">
-              <dt class="mono text-xs break-words">${l}</dt><dd class="mono text-lg sm:text-2xl font-medium break-words">${v}</dd>
-            </div>`)}
-        </dl>
-        <div class="ticks" aria-hidden="true"></div>
-        <ol class="border-t border-[#c8c8bf]" aria-label="Cue sheet">
-          ${room.cues.map((c, i) => html`<${Row} key=${i} i=${i} n=${n} cue=${c} time=${fmt(i * 2)} state=${i === cue && st !== 'idle' ? 'on' : i < cue ? 'done' : ''} />`)}
-        </ol>
-      </section>
-
-      <aside class="border-t-2 lg:border-t-0 lg:border-l-2 border-[#11120f] p-4 min-w-0">
-        <h2 class="mono text-xs">${room.excerptTitle}</h2>
-        <pre tabindex="0" class="mt-2 bg-[#11120f] text-[#f4f2ec] p-3 text-xs mono overflow-x-auto leading-6">${room.excerpt}</pre>
-        <h2 class="mono text-xs mt-6">Credits</h2>
-        <table class="table table-sm mt-1"><tbody>
-          ${room.credits.map(([r, v]) => html`<tr key=${r}><th class="mono text-xs font-normal w-24">${r}</th><td class="font-bold">${v}</td></tr>`)}
-        </tbody></table>
-      </aside>
-    </main>
-
-    <footer class="sticky bottom-0 bg-[#11120f] text-[#f4f2ec] border-t-2 border-[#11120f]">
-      <div class="px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button onClick=${toggle} aria-pressed=${st === 'playing'} class="btn btn-accent btn-sm">${st === 'playing' ? 'Pause' : st === 'complete' ? 'Replay' : 'Play'} run</button>
-        <div role="progressbar" aria-label="Pipeline run progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow=${Math.round(pct)} class="flex-1 min-w-[7rem] h-2 bg-[#f4f2ec]/25">
-          <div class="h-full bg-[#e54c35]" style=${{ width: pct + '%' }}></div>
-        </div>
-        <span class="mono text-sm">${fmt(cue < 0 ? 0 : cue * 2)} / ${fmt(total)}</span>
-        <span class="badge badge-outline mono text-[#f4f2ec]">${label}</span>
-        <p class="mono text-xs opacity-80 w-full lg:w-auto">Simulated locally. No deployment is triggered.</p>
-      </div>
-      <div class="sr-only" aria-live="polite">${say}</div>
-    </footer>
-  </div>`;
-};
-ReactDOM.createRoot(document.getElementById('root')).render(html`<${Shell} />`);
-{% endraw %}
-</script>
+    <span class="pill hidden md:inline-flex" data-s="ok" title="Build answering this request">{{ build.short_sha }}</span>
+  </div>
+</header>
+<main id="main">{% block content %}{% endblock %}</main>
+<footer class="border-t border-line mt-16">
+  <div class="max-w-6xl mx-auto px-4 py-6 flex flex-wrap gap-x-8 gap-y-1 font-mono text-xs text-mute">
+    <span>build {{ build.short_sha }}</span><span>pod {{ build.pod }}</span><span>environment {{ build.environment }}</span>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
 </body>
 </html>

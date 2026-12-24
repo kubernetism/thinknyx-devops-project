@@ -1,11 +1,17 @@
 # DevOps Course
 # adding flask dependency
-from flask import Flask, render_template, request
+from flask import Flask, jsonify, render_template, request
 
+from .build_info import get_build_info
 from .cron_builder import PRESETS, CronError, build_cron_line, describe, install_command
 
 #creating flask app
 app = Flask(__name__)
+
+#every template can show which build and pod is answering
+@app.context_processor
+def inject_build():
+    return {"build": get_build_info()}
 
 #adding home route
 @app.route("/")
@@ -20,6 +26,13 @@ def services():
 @app.route("/health")
 def health():
     return render_template("health.html")
+
+#adding build info route, used by the UI to follow the GitOps cycle
+@app.route("/api/version")
+def version():
+    response = jsonify(get_build_info())
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 #adding linux cron job creator route (only builds text, never runs the command)
 @app.route("/linux-cron-job-creator", methods=["GET", "POST"])

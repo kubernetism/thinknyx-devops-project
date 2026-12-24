@@ -92,4 +92,11 @@ def test_other_methods_are_not_allowed(client):
 @pytest.mark.parametrize("path", ["/", "/services", "/health"])
 def test_nav_links_to_the_cron_creator(client, path):
     body = client.get(path).get_data(as_text=True)
-    assert f'data-cron="{URL}"' in body
+    assert f'href="{URL}"' in body
+
+
+def test_home_has_the_gitops_cycle_panel(client):
+    body = client.get("/").get_data(as_text=True)
+    assert "The GitOps cycle" in body
+    assert 'id="verdict"' in body
+    assert "/api/version" in body

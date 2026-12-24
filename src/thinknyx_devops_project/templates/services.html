@@ -1,30 +1,67 @@
 {% extends "base.html" %}
-{% block title %}DevOps Project · Services{% endblock %}
-{% block page %}
-<script>
-{% raw %}
-const ROOM = {
-  title: 'Services',
-  facts: [['Routes', '3'], ['Port', '8080'], ['Server', 'gunicorn']],
-  cues: [
-    ['Client', 'browser or curl', 'REQ'], ['Ingress', 'host rule', 'REQ'],
-    ['Service', 'ClusterIP :80', 'REQ'], ['Flask pod', 'gunicorn :8080', 'REQ'],
-    ['Template', 'home, services, health', 'REQ']
-  ],
-  excerptTitle: 'Dockerfile excerpt',
-  excerpt: `FROM python:3.13-slim
-WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir \\
-    -r requirements.txt gunicorn "setuptools<81"
-COPY . .
-EXPOSE 8080
-CMD ["gunicorn", "--chdir", "src", \\
-     "-b", "0.0.0.0:8080", \\
-     "thinknyx_devops_project:app"]`,
-  credits: [['Serve', 'gunicorn'], ['App', 'Flask'], ['Package', 'Docker'], ['Route', 'Ingress']]
-};
-const useRoom = () => ROOM;
-{% endraw %}
-</script>
+{% from "_macros.html" import steps %}
+{% block title %}Thinknyx DevOps · Services{% endblock %}
+{% block content %}
+<section class="max-w-6xl mx-auto px-4 pt-12 pb-6">
+  <h1 class="font-serif text-5xl sm:text-6xl leading-[0.98] tracking-tight max-w-3xl">What runs, and how a request reaches it.</h1>
+  <p class="mt-5 text-lg text-mute max-w-xl">One small Flask API, and the tools that build, ship and run it.</p>
+</section>
+
+<section class="max-w-6xl mx-auto px-4 py-8">
+  <h2 class="font-semibold text-lg mb-4">Request path</h2>
+  {{ steps([('client', 'Client', 'Browser or curl.'), ('ingress', 'Ingress or NodePort', 'Reaches the cluster.'), ('svc', 'Service', 'Spreads requests over the pods.'), ('pod', 'Flask pod', 'gunicorn on port 8080.'), ('tpl', 'Template', 'Rendered by Jinja.')], '#2563eb') }}
+</section>
+
+<section class="max-w-6xl mx-auto px-4 py-8 grid lg:grid-cols-2 gap-10">
+  <div>
+    <h2 class="font-semibold text-lg mb-4">Routes</h2>
+    <div class="rounded-lg border border-line divide-y divide-line">
+      {% for path, note in [('/', 'Live build and the GitOps cycle'), ('/services', 'This page'), ('/health', 'Route checks and probe target'), ('/api/version', 'Build info as JSON'), ('/linux-cron-job-creator', 'Crontab line builder')] %}
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-3">
+        <span class="font-mono text-sm"><b class="text-cd font-medium">GET</b> {{ path }}</span>
+        <span class="text-sm text-mute">{{ note }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div>
+    <h2 class="font-semibold text-lg mb-4">Pipeline pieces</h2>
+    <div class="grid sm:grid-cols-2 gap-3">
+      {% for name, desc, color in [('GitHub', 'Source and config repository. Runs CI.', '#2563eb'), ('Docker Hub', 'Holds one image per commit SHA.', '#2563eb'), ('Self-hosted runner', 'Runs the CD workflow.', '#059669'), ('Argo CD', 'Syncs the manifest into the cluster.', '#059669'), ('Kubernetes', 'Runs the pods and replaces them.', '#059669'), ('Flask and gunicorn', 'Serve this app and /api/version.', '#2563eb')] %}
+      <div class="rounded-lg border border-line p-4" style="border-left:4px solid {{ color }}">
+        <h3 class="font-semibold">{{ name }}</h3>
+        <p class="mt-1 text-sm text-mute">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="max-w-6xl mx-auto px-4 py-8">
+  <h2 class="font-semibold text-lg">Let the pods report their build</h2>
+  <p class="text-mute mt-1 mb-4 max-w-2xl">Three small changes make the home page show which commit each pod runs.</p>
+  <div class="grid lg:grid-cols-3 gap-4">
+    <div><h3 class="text-sm font-medium mb-2">Dockerfile, final stage</h3>
+<pre class="rounded-lg bg-neutral-50 border border-line p-4 text-xs font-mono overflow-x-auto leading-6">ARG GIT_SHA=dev
+ENV GIT_SHA=$GIT_SHA</pre></div>
+    <div><h3 class="text-sm font-medium mb-2">CI build step</h3>
+{% raw %}<pre class="rounded-lg bg-neutral-50 border border-line p-4 text-xs font-mono overflow-x-auto leading-6">- uses: docker/build-push-action@v6
+  with:
+    push: true
+    tags: safdaralishah/thinknyx-flask:${{ github.sha }}
+    build-args: GIT_SHA=${{ github.sha }}</pre>{% endraw %}</div>
+    <div><h3 class="text-sm font-medium mb-2">Deployment, container env</h3>
+<pre class="rounded-lg bg-neutral-50 border border-line p-4 text-xs font-mono overflow-x-auto leading-6">env:
+  - name: APP_ENV
+    value: production
+  - name: GITHUB_REPO
+    value: OWNER/REPO
+  - name: POD_NAMESPACE
+    valueFrom:
+      fieldRef: { fieldPath: metadata.namespace }
+  - name: NODE_NAME
+    valueFrom:
+      fieldRef: { fieldPath: spec.nodeName }</pre></div>
+  </div>
+</section>
 {% endblock %}

@@ -33,6 +33,10 @@ COPY src ./src
 # Makes this stage depend on the test stage without copying anything into the image
 RUN --mount=type=bind,from=test,source=/app/.tests-passed,target=/tmp/.tests-passed true
 
+# CI passes the commit SHA, so the UI can show which build each pod runs
+ARG GIT_SHA=dev
+ENV GIT_SHA=$GIT_SHA
+
 # Don't run as root
 RUN useradd -r -u 1001 appuser && chown -R appuser /app
 USER appuser

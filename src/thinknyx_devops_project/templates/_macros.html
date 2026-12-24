@@ -1,0 +1,18 @@
+{% macro steps(items, color, live=False) %}
+<ol class="flow flex flex-col lg:flex-row lg:items-stretch" style="--c:{{ color }}">
+  {% for id, title, desc in items %}
+  <li class="flex flex-col lg:flex-row lg:flex-1 items-center min-w-0">
+    <div class="w-full lg:flex-1 h-full rounded-lg border border-line p-4">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs text-mute">Step {{ loop.index }}</span>
+        {% if live %}<span id="p-{{ id }}" class="pill" data-s="idle">Waiting</span>{% endif %}
+      </div>
+      <h3 class="mt-2 font-semibold leading-tight">{{ title }}</h3>
+      <p class="mt-1 text-sm text-mute">{{ desc }}</p>
+      {% if live %}<p id="d-{{ id }}" class="mt-2 font-mono text-[11px] text-mute break-all"></p>{% endif %}
+    </div>
+    {% if not loop.last %}<i class="dot-v block h-6 lg:hidden"></i><i class="dot-h hidden lg:block w-6 shrink-0"></i>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
