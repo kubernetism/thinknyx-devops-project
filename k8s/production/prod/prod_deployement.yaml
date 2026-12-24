@@ -25,7 +25,7 @@ spec:
     spec:
       containers:
         - name: prod-deploy
-          image: safdaralishah/thinknyx-flask:5e6162a09525a571eca37433c654d0181ee884a6
+          image: safdaralishah/thinknyx-flask:a151f063346dddce3bbee3a9ba37d8dfd9a57691
           resources:
             requests:
               cpu: 100m
