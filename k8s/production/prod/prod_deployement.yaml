@@ -6,7 +6,7 @@ metadata:
   name: prod-deploy
   namespace: prod-ns
 spec:
-  replicas: 27
+  replicas: 2
   revisionHistoryLimit: 0
   strategy:
     type: RollingUpdate
