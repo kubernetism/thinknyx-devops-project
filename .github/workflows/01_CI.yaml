@@ -38,3 +38,25 @@ jobs:
               git push origin main
         permissions:
               contents: write
+    devops-cd:
+        needs: devops-ci
+        runs-on: self-hosted
+        steps:
+        - name: installing argo-cd cli in self hosted runner
+          run: |
+            curl -ksSl -o argocd-linux-amd64 https://argocd-server.argocd/download/argocd-linux-amd64
+            sudo chmod +x argocd-linux-amd64
+            sudo mv argocd-linux-amd64 /usr/local/bin/argocd
+        - name: login via ArgoCD CLI
+          env:
+            ARGOCD_ADMIN: ${{ secrets.ARGOCD_ADMIN }}
+            ARGOCD_PASSWORD: ${{ secrets.ARGOCD_PASSWORD }}
+          run: |
+            argocd login argocd-server.argocd \
+            --insecure \
+            --grpc-web \
+            --username "$ARGOCD_ADMIN" \
+            --password "$ARGOCD_PASSWORD"
+        - name: Syncing ArgoCD Application
+          run: |
+            argocd app sync flaskappproduction
